@@ -1,0 +1,18 @@
+{
+  "name": "portal-game-optimizer",
+  "version": "1.1.0",
+  "description": "Turn an HTML5 game folder into one optimized index.html for Poki/CrazyGames \u2014 browser-only, offline",
+  "main": "src/optimizer.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "keywords": [
+    "poki",
+    "crazygames",
+    "html5-game",
+    "optimizer",
+    "single-file",
+    "gamedev"
+  ]
+}

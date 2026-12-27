@@ -1,0 +1,366 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal Game Optimizer — one index.html for Poki / CrazyGames</title>
+<meta name="description" content="Drop your HTML5 game folder, get one optimized index.html with a Poki/CrazyGames compliance report. No login, no server, works offline.">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#2a2f6b,#0d1024 60%);color:#eef0ff;margin:0;padding:28px 16px 48px;min-height:100vh}
+main{max-width:940px;margin:auto}h1{font-size:clamp(28px,5vw,44px);margin:.1em 0;letter-spacing:-.02em}
+.grad{background:linear-gradient(90deg,#8b7cff,#4dd0e1);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#b9bde0;font-size:17px;line-height:1.55;max-width:720px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 22px}.badge{background:#1c2148;border:1px solid #343b78;color:#cfd3ff;padding:6px 12px;border-radius:999px;font-size:13px}
+#drop{border:2px dashed #7c6cff;border-radius:20px;padding:52px 20px;text-align:center;background:rgba(23,27,56,.85);cursor:pointer;transition:.15s}
+#drop:hover,#drop.over{background:#232a5e;border-color:#a99aff;transform:scale(1.005)}
+#drop .big{font-size:22px;font-weight:700}#drop small{color:#aab0d8}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+button{background:#7c6cff;color:#fff;border:0;padding:14px 24px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){background:#8f81ff}button:disabled{opacity:.35;cursor:not-allowed}
+button.ghost{background:#1c2148;border:1px solid #343b78}
+#btnDl{background:linear-gradient(90deg,#00b894,#00cec9);font-size:18px;padding:16px 30px}
+#barWrap{height:10px;background:#1c2148;border-radius:99px;overflow:hidden;display:none;margin:12px 0}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#7c6cff,#4dd0e1);transition:width .2s}
+#msg{display:none;border-radius:12px;padding:14px 16px;margin:14px 0;line-height:1.5}
+#msg.err{display:block;background:#3d1630;border:1px solid #a33;color:#ffd7d7}
+#msg.warn{display:block;background:#3a3312;border:1px solid #a88a2a;color:#ffe9a8}
+.card{background:rgba(23,27,56,.9);border:1px solid #2c3370;border-radius:20px;padding:22px;margin:18px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.stat{background:#141936;border:1px solid #2c3370;border-radius:14px;padding:16px;text-align:center}
+.stat b{display:block;font-size:26px}.stat span{color:#aab0d8;font-size:13px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;margin:8px 0;background:#141936;border:1px solid #2c3370}
+.check .ic{font-size:19px}.check b{min-width:150px}.check .d{color:#c6cbf2}
+.ok{color:#5ee08a}.warn{color:#ffd166}.bad{color:#ff8b8b}
+iframe{width:100%;height:460px;border:1px solid #2c3370;border-radius:14px;background:#000}
+.foot{color:#8f95c4;font-size:14px;line-height:1.6}
+code{background:#1c2148;padding:2px 7px;border-radius:6px}
+@media(max-width:640px){#drop{padding:36px 14px}.check{flex-wrap:wrap}.check b{min-width:0}button{flex:1}iframe{height:340px}}
+</style></head>
+<body><main>
+<h1>🎮 Portal Game <span class="grad">Optimizer</span></h1>
+<p class="sub">Drop your HTML5 game folder → get <b>one optimized <code>index.html</code></b> plus a Poki / CrazyGames compliance report. CSS, JS, images, audio and GLB are inlined into a single file.</p>
+<div class="badges"><span class="badge">🔒 No login</span><span class="badge">🖥️ No server — files never leave your browser</span><span class="badge">📴 Works offline</span><span class="badge">🆓 Free &amp; open source</span></div>
+
+<div id="drop" role="button" tabindex="0" aria-label="Drop game files here">
+<div class="big">📁 Drag &amp; drop your game files or folder</div>
+<p><small>index.html + css, js, images, audio, glb — or click to choose files</small></p>
+<div id="dropInfo"></div>
+</div>
+<input type="file" id="pick" multiple hidden><input type="file" id="pickDir" webkitdirectory hidden>
+<div id="barWrap"><div id="bar"></div></div>
+<div id="msg" role="alert"></div>
+<div class="row">
+<button class="ghost" id="btnDir">📂 Choose folder</button>
+<button id="btnOpt" disabled>⚡ Optimize → single index.html</button>
+<button id="btnDl" disabled>⬇ Download index.html</button>
+<button class="ghost" id="btnReset" hidden>↺ Start over</button>
+</div>
+
+<section class="card" id="report" hidden><h2 style="margin-top:0">📋 Report</h2>
+<div class="stats" id="stats"></div><div id="checks"></div><div id="notes"></div></section>
+
+<section class="card" id="prevCard" hidden><h2 style="margin-top:0">▶️ Preview — optimized single file</h2>
+<iframe id="prev" sandbox="allow-scripts allow-pointer-lock" title="Optimized game preview"></iframe>
+<p class="foot">Preview runs sandboxed. If your game needs localStorage or the live Poki/CrazyGames SDK, test the downloaded file on the portal's own preview too.</p></section>
+
+<p class="foot">Portal limits change often — checks here are approximate guidance, not a guarantee of acceptance. Always verify the current Poki / CrazyGames documentation before submitting. Very large games stay large: inlining assets as data URIs adds ~33% to their size.</p>
+</main>
+<script>(function(root,factory){if(typeof module==="object"&&module.exports){module.exports=factory();}else{root.PortalGameOptimizer=factory();}})(typeof self!=="undefined"?self:this,function(){
+"use strict";
+var MIME={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",avif:"image/avif",svg:"image/svg+xml",ico:"image/x-icon",mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",m4a:"audio/mp4",mp4:"video/mp4",webm:"video/webm",glb:"model/gltf-binary",gltf:"model/gltf+json",json:"application/json",css:"text/css",js:"text/javascript",mjs:"text/javascript",wasm:"application/wasm",ttf:"font/ttf",otf:"font/otf",woff:"font/woff",woff2:"font/woff2",txt:"text/plain"};
+function mimeFor(name){var e=String(name||"").split(/[?#]/)[0].split(".").pop().toLowerCase();return MIME[e]||"application/octet-stream";}
+function isOfficialSdkUrl(url){var m=/^https?:\/\/([^\/?#]+)/i.exec(String(url||""));if(!m)return false;var h=m[1].toLowerCase().split("@").pop().split(":")[0];return h==="poki.com"||h==="crazygames.com"||/\.poki\.com$/.test(h)||/\.crazygames\.com$/.test(h);}
+function noteExternal(stats,ref){if(isOfficialSdkUrl(ref))stats.allowedSdk.push(ref);else stats.external.push(ref);}
+function baseName(p){return String(p).replace(/\\/g,"/").split("/").pop();}
+function norm(p){
+ var s=String(p||"").replace(/\\/g,"/").split("?")[0].split("#")[0];
+ try{s=decodeURIComponent(s);}catch(e){}
+ s=s.replace(/^\//,"");
+ var parts=[],seg=s.split("/");
+ for(var i=0;i<seg.length;i++){var x=seg[i];if(x===""||x===".")continue;if(x===".."){parts.pop();}else parts.push(x);}
+ return parts.join("/");
+}
+function lookup(files,ref,stats){
+ var r=norm(ref);if(!r)return null;
+ if(Object.prototype.hasOwnProperty.call(files,r))return files[r];
+ // suffix match: ref "assets/a.png" vs key "mygame/assets/a.png"
+ var suffix=[],keys=Object.keys(files),i,k;
+ for(i=0;i<keys.length;i++){k=norm(keys[i]);if(k===r||k.slice(-(r.length+1))==="/"+r)suffix.push(keys[i]);}
+ if(suffix.length===1)return files[suffix[0]];
+ if(suffix.length>1){if(stats)stats.ambiguous.push(ref);return null;}
+ var b=baseName(r),matches=[];
+ for(i=0;i<keys.length;i++){if(baseName(keys[i])===b)matches.push(keys[i]);}
+ if(matches.length===1)return files[matches[0]];
+ if(matches.length>1&&stats)stats.ambiguous.push(ref);
+ return null;
+}
+// --- safe minifiers: never touch string / template / regex-sensitive content ---
+function minifyCss(css){
+ var out="",i=0,n=css.length;
+ while(i<n){
+  var c=css[i];
+  if(c==="/"&&css[i+1]==="*"){var e=css.indexOf("*/",i+2);i=e<0?n:e+2;continue;}
+  if(c==='"'||c==="'"){var j=i+1;while(j<n&&css[j]!==c){if(css[j]==="\\")j++;j++;}out+=css.slice(i,Math.min(j+1,n));i=j+1;continue;}
+  if(/\s/.test(c)){var k=i;while(k<n&&/\s/.test(css[k]))k++;
+   var prev=out.slice(-1),next=css[k]||"";
+   // keep a space where removing it could change meaning (calc(), descendants, media queries)
+   if(prev&&next&&!/[{}:;,>(]/.test(prev)&&!/[{}:;,>)]/.test(next))out+=" ";
+   i=k;continue;}
+  out+=c;i++;
+ }
+ return out.replace(/;}/g,"}").trim();
+}
+function minifyJs(js){
+ // Only collapse 3+ blank lines and trim trailing spaces, outside template literals.
+ // Comment stripping is unsafe without a real parser (strings/regex), so we don't.
+ var lines=String(js).split("\n"),out=[],inTpl=false,blank=0;
+ for(var li=0;li<lines.length;li++){
+  var line=lines[li];
+  if(!inTpl&&line.trim()===""){blank++;if(blank<=1)out.push("");continue;}
+  blank=0;out.push(inTpl?line:line.replace(/[ \t]+$/,""));
+  // track template literal state (approx: ignore ${} nesting)
+  for(var i=0;i<line.length;i++){var c=line[i];
+   if(c==="\\"){i++;continue;}
+   if(c==="`")inTpl=!inTpl;
+   else if(!inTpl&&(c==='"'||c==="'")){var q=c;i++;while(i<line.length&&line[i]!==q){if(line[i]==="\\")i++;i++;}}
+   else if(!inTpl&&c==="/"&&line[i+1]==="/")break;
+  }
+ }
+ return out.join("\n").trim();
+}
+function minifyHtml(html){
+ // Protect script/style/pre/textarea content completely.
+ var blocks=[];
+ var tmp=String(html).replace(/<(script|style|pre|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,function(m){blocks.push(m);return "\u0001"+(blocks.length-1)+"\u0001";});
+ tmp=tmp.replace(/<!--(?!\[if)[\s\S]*?-->/g,"").replace(/>\s+</g,"><").replace(/[ \t]{2,}/g," ");
+ tmp=tmp.replace(/\u0001(\d+)\u0001/g,function(m,i){return blocks[+i];});
+ return tmp.trim();
+}
+function inlineCssUrls(css,files,stats,depth){
+ depth=depth||0;
+ var out=css.replace(/@import\s+(?:url\(\s*)?['"]([^'")]+)['"]\s*\)?\s*;/gi,function(m,ref){
+  if(/^(data:|https?:)/i.test(ref)){if(/^https?:/i.test(ref))noteExternal(stats,ref);return m;}
+  var f=lookup(files,ref,stats);
+  if(f&&f.text!=null&&depth<5){stats.inlined++;return inlineCssUrls(minifyCss(f.text),files,stats,depth+1);}
+  stats.missing.push(ref);return m;
+ });
+ return out.replace(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g,function(m,ref){
+  ref=ref.trim();
+  if(/^(data:|#)/i.test(ref))return m;
+  if(/^https?:/i.test(ref)){noteExternal(stats,ref);return m;}
+  var f=lookup(files,ref,stats);if(f&&f.dataUri){stats.inlined++;return "url("+f.dataUri+")";}
+  stats.missing.push(ref);return m;
+ });
+}
+var ASSET_RE=/\.(png|jpe?g|gif|webp|avif|svg|ico|mp3|wav|ogg|m4a|mp4|webm|glb|gltf|wasm|ttf|otf|woff2?)$/i;
+function optimize(html,files,opts){
+ opts=opts||{};files=files||{};
+ var stats={inlined:0,missing:[],external:[],allowedSdk:[],ambiguous:[],warnings:[]};
+ var out=String(html||"");
+ out=out.replace(/<link\b[^>]*>/gi,function(m){
+  var hm=/href\s*=\s*["']([^"']+)["']/i.exec(m);if(!hm)return m;var ref=hm[1];
+  if(/^https?:\/\//i.test(ref)){noteExternal(stats,ref);return m;}
+  if(/^(data:|#)/i.test(ref))return m;
+  if(/stylesheet/i.test(m)||/\.css($|[?#])/i.test(ref)){
+   var f=lookup(files,ref,stats);
+   if(f&&f.text!=null){stats.inlined++;return "<style>"+inlineCssUrls(minifyCss(f.text),files,stats)+"</style>";}
+   stats.missing.push(ref);return m;
+  }
+  var f2=lookup(files,ref,stats);
+  if(f2&&f2.dataUri){stats.inlined++;return m.replace(hm[0],'href="'+f2.dataUri+'"');}
+  if(ASSET_RE.test(norm(ref)))stats.missing.push(ref);
+  return m;
+ });
+ out=out.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi,function(m,attrs,body){
+  var sm=/\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs);
+  if(!sm)return m;
+  var ref=sm[1];
+  if(/^https?:\/\//i.test(ref)){noteExternal(stats,ref);return m;}
+  if(/^data:/i.test(ref))return m;
+  var f=lookup(files,ref,stats);
+  if(f&&f.text!=null){
+   stats.inlined++;
+   var keep="";
+   var tm=/\btype\s*=\s*["'][^"']*["']/i.exec(attrs);if(tm)keep=" "+tm[0];
+   if(/\b(defer|async)\b/i.test(attrs))stats.warnings.push(ref+": defer/async removed by inlining — script now runs in place");
+   return "<script"+keep+">"+minifyJs(f.text).replace(/<\/script/gi,"<\\/script")+"<\/script>";
+  }
+  stats.missing.push(ref);return m;
+ });
+ out=out.replace(/\bsrcset\s*=\s*["']([^"']+)["']/gi,function(m,val){
+  var parts=val.split(",").map(function(p){
+   var bits=p.trim().split(/\s+/),ref=bits[0];
+   if(!ref||/^(data:|https?:)/i.test(ref)){if(/^https?:/i.test(ref))noteExternal(stats,ref);return p.trim();}
+   var f=lookup(files,ref,stats);
+   if(f&&f.dataUri){stats.inlined++;bits[0]=f.dataUri;return bits.join(" ");}
+   stats.missing.push(ref);return p.trim();
+  });
+  return 'srcset="'+parts.join(", ")+'"';
+ });
+ out=out.replace(/\b(src|href|poster)\s*=\s*["']([^"']+)["']/gi,function(m,attr,ref){
+  if(/^(data:|#|mailto:|tel:|javascript:)/i.test(ref))return m;
+  if(/^https?:\/\//i.test(ref)){noteExternal(stats,ref);return m;}
+  if(/\.(html?|css|js|mjs)($|[?#])/i.test(ref))return m;
+  var f=lookup(files,ref,stats);
+  if(f&&f.dataUri){stats.inlined++;return attr+'="'+f.dataUri+'"';}
+  if(ASSET_RE.test(norm(ref)))stats.missing.push(ref);
+  return m;
+ });
+ // asset string references inside <script> blocks only (not visible page text)
+ out=out.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,function(block){
+  return block.replace(/(["'`])([^"'`\s]+\.(?:glb|gltf|png|jpe?g|gif|webp|avif|mp3|wav|ogg|m4a|mp4|webm|wasm))(\?[^"'`]*)?\1/gi,function(m,q,ref){
+   if(/^(data:|https?:)/i.test(ref))return m;
+   var f=lookup(files,ref,stats);
+   if(f&&f.dataUri){stats.inlined++;return q+f.dataUri+q;}
+   stats.missing.push(ref);return m;
+  });
+ });
+ if(opts.minify!==false)out=minifyHtml(out);
+ ["missing","external","allowedSdk","ambiguous","warnings"].forEach(function(k){stats[k]=Array.from(new Set(stats[k]));});
+ return {html:out,stats:stats};
+}
+function compliance(html,sizeBytes){
+ html=String(html||"");var mb=(sizeBytes||0)/1048576;
+ var urls=[],seen={},m;
+ var patterns=[/(?:src|href|poster)\s*=\s*["'](https?:\/\/[^"']+)["']/gi,/url\(\s*['"]?(https?:\/\/[^'")]+)['"]?\s*\)/gi,/(?:fetch|import)\s*\(\s*['"](https?:\/\/[^'"]+)['"]/gi];
+ patterns.forEach(function(re){while((m=re.exec(html))!==null){if(!seen[m[1]]){seen[m[1]]=1;urls.push(m[1]);}}});
+ var allowedSdk=urls.filter(isOfficialSdkUrl),external=urls.filter(function(u){return !isOfficialSdkUrl(u);});
+ var poki=/PokiSDK|poki-sdk/i.test(html),cg=/CrazyGames|crazygames-sdk/i.test(html);
+ return [
+  {name:"Single file",ok:true,detail:"One index.html, "+mb.toFixed(2)+" MB"},
+  {name:"Size (approx.)",ok:mb<=50,warn:mb>10&&mb<=50,detail:mb<=10?"Under 10 MB — good for fast loading":mb<=50?"10–50 MB — check portal docs, loading may be slow":"Over 50 MB — likely too big for web portals, check portal docs"},
+  {name:"External requests",ok:external.length===0,detail:external.length?external.length+" external URL(s) found — portals usually block these":allowedSdk.length?"Official SDK URL — allowed":"None found"},
+  {name:"Poki SDK",ok:true,warn:!poki,detail:poki?"Detected":"Not detected — add Poki SDK before submitting to Poki"},
+  {name:"CrazyGames SDK",ok:true,warn:!cg,detail:cg?"Detected":"Not detected — add CrazyGames SDK before submitting there"},
+  {name:"Loading tip",ok:true,detail:"Show a loading screen; start gameplay only after assets are ready. Limits are approximate — always check current Poki/CrazyGames docs."}
+ ];
+}
+return {mimeFor:mimeFor,minifyCss:minifyCss,minifyJs:minifyJs,minifyHtml:minifyHtml,optimize:optimize,compliance:compliance,isOfficialSdkUrl:isOfficialSdkUrl,lookup:lookup,norm:norm};
+});
+</script>
+<script>
+"use strict";
+var files={},entry=null,entryName="",result=null,totalIn=0,fileCount=0;
+var $=function(id){return document.getElementById(id)};
+var drop=$('drop'),pick=$('pick'),pickDir=$('pickDir');
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB'}
+function showMsg(kind,text){var m=$('msg');m.className=kind;m.textContent=text;}
+function clearMsg(){var m=$('msg');m.className='';m.style.display='none';m.textContent='';}
+drop.onclick=function(){pick.click()};
+drop.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pick.click();}};
+$('btnDir').onclick=function(){pickDir.click()};
+['dragover','dragenter'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('over')})});
+['dragleave','drop'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove('over')})});
+document.addEventListener('dragover',function(e){e.preventDefault()});
+document.addEventListener('drop',function(e){e.preventDefault()});
+drop.addEventListener('drop',function(ev){
+ var items=ev.dataTransfer&&ev.dataTransfer.items,entries=[];
+ if(items){for(var i=0;i<items.length;i++){var en=items[i].webkitGetAsEntry&&items[i].webkitGetAsEntry();if(en)entries.push(en);}}
+ if(entries.length){collectEntries(entries).then(handle).catch(function(){handle(ev.dataTransfer.files)});}
+ else handle(ev.dataTransfer.files);
+});
+pick.onchange=function(){handle(pick.files);pick.value='';};
+pickDir.onchange=function(){handle(pickDir.files);pickDir.value='';};
+function collectEntries(entries){
+ var out=[];
+ function walk(entry,path){
+  return new Promise(function(res){
+   if(entry.isFile){entry.file(function(f){try{Object.defineProperty(f,'_relPath',{value:path+f.name});}catch(e){}out.push(f);res();},function(){res();});}
+   else if(entry.isDirectory){var rd=entry.createReader(),all=[];
+    (function read(){rd.readEntries(function(list){if(!list.length){Promise.all(all.map(function(e){return walk(e,path+entry.name+'/')})).then(res);}else{all=all.concat([].slice.call(list));read();}},function(){res();});})();
+   } else res();
+  });
+ }
+ return Promise.all(entries.map(function(e){return walk(e,'')})).then(function(){return out;});
+}
+function readFile(f){
+ return new Promise(function(res,rej){
+  var path=f._relPath||f.webkitRelativePath||f.name;
+  var isText=/\.(html?|css|js|mjs|json|svg|txt)$/i.test(f.name);
+  var r=new FileReader();
+  r.onerror=function(){rej(new Error('Could not read '+f.name));};
+  r.onload=function(){
+   var o={size:f.size};
+   if(isText)o.text=r.result;
+   if(!isText||/\.svg$/i.test(f.name)){
+    if(/\.svg$/i.test(f.name))o.dataUri='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(r.result)));
+    else o.dataUri=String(r.result).replace(/^data:[^;,]*/,'data:'+PortalGameOptimizer.mimeFor(f.name));
+   }
+   res({path:path,obj:o,file:f});
+  };
+  if(isText)r.readAsText(f);else r.readAsDataURL(f);
+ });
+}
+function handle(list){
+ var arr=[].slice.call(list||[]);
+ clearMsg();
+ if(!arr.length){showMsg('err','No files received. Drop your game folder or click to choose files.');return;}
+ var total=arr.reduce(function(s,f){return s+f.size},0);
+ if(total>100*1048576)showMsg('warn','⚠️ Very large drop ('+fmt(total)+'). Inlining may be slow and the single file will be even bigger (data URIs add ~33%). Small/medium HTML5 games work best.');
+ $('barWrap').style.display='block';$('bar').style.width='0%';
+ var done=0,items=[];
+ (function next(i){
+  if(i>=arr.length){finish(items);return;}
+  readFile(arr[i]).then(function(it){items.push(it);done++;$('bar').style.width=Math.round(done/arr.length*100)+'%';next(i+1);})
+  .catch(function(e){showMsg('err',e.message);done++;next(i+1);});
+ })(0);
+}
+function finish(items){
+ $('barWrap').style.display='none';
+ files={};totalIn=0;entry=null;entryName='';result=null;fileCount=items.length;
+ var dupes=[],htmls=[];
+ items.forEach(function(it){
+  if(files[it.path])dupes.push(it.path);
+  files[it.path]=it.obj;totalIn+=it.file.size;
+  if(/\.html?$/i.test(it.path))htmls.push(it);
+ });
+ htmls.sort(function(a,b){
+  var ai=/index\.html?$/i.test(a.path)?0:1,bi=/index\.html?$/i.test(b.path)?0:1;
+  return ai-bi||a.path.split('/').length-b.path.split('/').length;
+ });
+ if(htmls.length){entry=htmls[0].obj.text;entryName=htmls[0].path;}
+ $('dropInfo').innerHTML='<p>✅ <b>'+fileCount+' file(s)</b> · '+fmt(totalIn)+(entryName?' · entry: <b>'+esc(entryName)+'</b>':'')+'</p>';
+ if(!entry)showMsg('err','⚠️ No .html file found in what you dropped. Include your game\'s index.html (plus its css/js/assets).');
+ else if(dupes.length)showMsg('warn','⚠️ Duplicate file paths (last one kept): '+dupes.join(', '));
+ $('btnOpt').disabled=!entry;$('btnDl').disabled=true;$('btnReset').hidden=false;
+ $('report').hidden=true;$('prevCard').hidden=true;
+}
+$('btnOpt').onclick=function(){
+ if(!entry)return;
+ try{
+  var r=PortalGameOptimizer.optimize(entry,files,{});
+  result=r.html;
+  var outSize=new Blob([result]).size;
+  var checks=PortalGameOptimizer.compliance(result,outSize);
+  var saved=totalIn-outSize;
+  $('report').hidden=false;$('prevCard').hidden=false;
+  $('stats').innerHTML=
+   '<div class="stat"><b>'+fmt(totalIn)+'</b><span>before · '+fileCount+' files</span></div>'+
+   '<div class="stat"><b>'+fmt(outSize)+'</b><span>after · 1 file</span></div>'+
+   '<div class="stat"><b class="'+(saved>=0?'ok':'warn')+'">'+(saved>=0?'−':'+')+fmt(Math.abs(saved))+'</b><span>'+(saved>=0?'saved':'larger (data URIs)')+'</span></div>'+
+   '<div class="stat"><b>'+r.stats.inlined+'</b><span>assets inlined</span></div>';
+  $('checks').innerHTML=checks.map(function(c){
+   var cls=c.ok?(c.warn?'warn':'ok'):'bad',icon=c.ok?(c.warn?'⚠️':'✅'):'❌';
+   return '<div class="check"><span class="ic">'+icon+'</span><b>'+esc(c.name)+'</b><span class="d '+cls+'">'+esc(c.detail)+'</span></div>';
+  }).join('');
+  var notes='';
+  if(r.stats.missing.length)notes+='<p class="warn">⚠️ Referenced but not dropped (kept as-is, may break on portal): '+r.stats.missing.map(esc).join(', ')+'</p>';
+  if(r.stats.ambiguous.length)notes+='<p class="warn">⚠️ Same filename in multiple folders — not inlined, rename or drop the full folder: '+r.stats.ambiguous.map(esc).join(', ')+'</p>';
+  if(r.stats.warnings.length)notes+='<p class="warn">⚠️ '+r.stats.warnings.map(esc).join('<br>⚠️ ')+'</p>';
+  if(r.stats.allowedSdk.length)notes+='<p class="ok">✅ Official SDK URL — allowed: '+r.stats.allowedSdk.map(esc).join(', ')+'</p>';
+  if(r.stats.external.length)notes+='<p class="bad">❌ External URLs kept: '+r.stats.external.map(esc).join(', ')+'</p>';
+  $('notes').innerHTML=notes;
+  $('prev').srcdoc=result;
+  $('btnDl').disabled=false;
+  $('report').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){showMsg('err','Optimize failed: '+e.message);}
+};
+$('btnDl').onclick=function(){
+ if(!result)return;
+ var url=URL.createObjectURL(new Blob([result],{type:'text/html'}));
+ var a=document.createElement('a');a.href=url;a.download='index.html';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(url)},4000);
+};
+$('btnReset').onclick=function(){
+ files={};entry=null;result=null;totalIn=0;fileCount=0;entryName='';
+ $('dropInfo').innerHTML='';$('report').hidden=true;$('prevCard').hidden=true;
+ $('prev').srcdoc='';$('btnOpt').disabled=true;$('btnDl').disabled=true;$('btnReset').hidden=true;clearMsg();
+};
+</script></body></html>
